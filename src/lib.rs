@@ -247,7 +247,7 @@ impl Default for Lothlorien {
 
 impl Plugin for Lothlorien {
     const NAME: &'static str = "Lothlorien";
-    const VENDOR: &'static str = "justynroberts";
+    const VENDOR: &'static str = "Fintonlabs";
     const URL: &'static str = "https://github.com/justynroberts/lothlorien";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
