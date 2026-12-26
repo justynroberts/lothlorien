@@ -1,0 +1,77 @@
+name: Windows build
+
+# Builds the 64-bit Windows plug-in, loads it in pluginval, and leaves a zip in the shape
+# the Audio by Fintonlabs installer expects. Publishes nothing. The build is not code-signed.
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-build]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+
+      - name: Build and test
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          $v = [regex]::Match((Get-Content Cargo.toml -Raw), 'version = "([0-9.]+)"').Groups[1].Value
+          "VERSION=$v" >> $env:GITHUB_ENV
+          cargo test --release --locked
+          if ($LASTEXITCODE -ne 0) { throw "tests failed" }
+          cargo xtask bundle lothlorien --release
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          New-Item -ItemType Directory stage | Out-Null
+          Copy-Item target\bundled\Lothlorien.vst3, target\bundled\Lothlorien.clap stage -Recurse
+
+      - name: Check it needs no extra runtime
+        run: |
+          $dll = Get-ChildItem "stage" -Recurse -File | Where-Object { $_.Extension -in ".vst3", ".clap" }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1).FullName
+          foreach ($f in $dll) {
+            $d = & $dumpbin /nologo /headers /dependents $f.FullName | Out-String
+            Write-Host $f.FullName; ($d -split "`n") -match "\.dll" | Write-Host
+            if ($d -notmatch "8664 machine") { throw "$f is not 64-bit" }
+            if ($d -match "(?i)vcruntime|msvcp|libomp|libgcc") { throw "$f needs a runtime people may not have" }
+          }
+
+      - name: Load it as a host would
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip pluginval
+          $p = Start-Process pluginval\pluginval.exe -ArgumentList '--strictness-level 5 --timeout-ms 300000 --validate "stage\Lothlorien.vst3"' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "pluginval failed: $($p.ExitCode)" }
+
+      - name: Package
+        run: |
+          & "$env:SystemRoot\System32\tar.exe" -a -c -f "Lothlorien-$env:VERSION-windows.zip" -C stage Lothlorien.vst3 Lothlorien.clap
+          if ($LASTEXITCODE -ne 0) { throw "tar failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lothlorien-windows
+          path: "*-windows.zip"
+          if-no-files-found: error
