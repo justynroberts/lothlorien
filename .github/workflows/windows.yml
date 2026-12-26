@@ -62,6 +62,11 @@ jobs:
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
           Expand-Archive pluginval.zip pluginval
+          # The editor draws with OpenGL and the runner has no graphics driver, so the test borrows Mesa's software one. It is not shipped.
+          Invoke-WebRequest https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z -OutFile mesa.7z
+          7z x mesa.7z -omesa | Out-Null
+          Copy-Item mesa\x64\*.dll pluginval
+          $env:GALLIUM_DRIVER = "llvmpipe"
           $p = Start-Process pluginval\pluginval.exe -ArgumentList '--strictness-level 5 --timeout-ms 300000 --validate "stage\Lothlorien.vst3"' -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 0) { throw "pluginval failed: $($p.ExitCode)" }
 
