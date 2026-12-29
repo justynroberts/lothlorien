@@ -1,6 +1,6 @@
 # Lothlorien
 
-A reverb plugin (VST3 and CLAP) that travels from practical rooms to totally ethereal washes.
+A reverb plugin (VST3 and CLAP on Mac and Windows, plus an Audio Unit for Logic Pro and GarageBand on a Mac) that travels from practical rooms to totally ethereal washes.
 
 ![Lothlorien in its dark theme](docs/dark.png)
 
@@ -8,6 +8,26 @@ One control, the path from **Practical** to **Ethereal**, bends the whole engine
 stretches decay and size, thickens diffusion and drift, brings in shimmer and pulls the early
 reflections out. Leave it at the left for rooms, plates and halls that sit in a mix. Push it
 right, or automate it, for endless pitch-climbing clouds. The panel changes colour as you go.
+
+## Quick start
+
+1. Install it with [Audio by Fintonlabs](https://github.com/justynroberts/audio-by-fintonlabs/releases/latest)
+   (Mac and Windows), or take the disk image from this repo's releases. Then quit and reopen your music software so
+   it sees the plug-in.
+2. Put Lothlorien on an audio or instrument track, or on a return track that you send to. Play something through it.
+3. Open the preset menu at the top (it starts on "Clearing") or step through with **Previous** and **Next**. Try
+   "Concert hall" for a reverb that sits in a mix and "Golden wood" for a wash.
+4. Drag the path between **Practical** and **Ethereal**. It passes Room, Hall, Mist, Glade and Sky, and it moves the
+   whole reverb at once, so try it before any dial.
+5. Then the three dials that matter most: **Decay** and **Size** under Space, and **Mix** under Output. For the
+   climbing, glassy sound, raise **Amount** under Shimmer.
+6. Press **Freeze tail** to hold whatever is ringing. Press it again to let go.
+7. To keep a sound, type a name in the box at the bottom and press **Save preset**. It appears under "Yours" in the
+   preset menu.
+8. A preset sets every control, Mix included. On a return track, turn **Mix** back up to 100% after you load one.
+
+Drag a dial up or down, hold Shift for fine steps, double-click to reset. The rest of this page lists every control
+and the preset file format.
 
 ## What is in it
 
@@ -70,6 +90,16 @@ Try it without a host:
 cargo run --release -- --backend dummy
 ```
 
+### Audio Unit (Mac)
+
+```
+au/build.sh
+```
+
+This builds the CLAP as above and wraps it as `au/build/Lothlorien.component` with
+[clap-wrapper](https://github.com/free-audio/clap-wrapper). The CLAP itself sits unchanged inside the component. Copy it to
+`~/Library/Audio/Plug-Ins/Components`. Its codes are `aufx` `Loth` `Fntl` and never change.
+
 ## Preset files
 
 ```json
@@ -86,5 +116,5 @@ left out loads at its default. Parameter ids are listed in `src/lib.rs`.
 
 ## Licence
 
-GPL-3.0-or-later. The plugin is built with [NIH-plug](https://github.com/robbert-vdh/nih-plug),
+GPL-3.0-or-later (`LICENSE`). The plugin is built with [NIH-plug](https://github.com/robbert-vdh/nih-plug),
 whose VST3 bindings are GPL-3.0.
